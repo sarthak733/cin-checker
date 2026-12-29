@@ -1,0 +1,13 @@
+{
+  "name": "cin-checker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-build static CIN and LLPIN format checker and decoder",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
