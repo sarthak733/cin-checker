@@ -50,7 +50,6 @@ body {
   color: var(--text);
   font-family: var(--font-sans);
   line-height: 1.5;
-  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -60,6 +59,8 @@ code {
   background: #f1f5f9;
   padding: 0.1em 0.35em;
   border-radius: 4px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 a {
@@ -97,6 +98,11 @@ a:hover {
   display: flex;
   align-items: flex-start;
   gap: 12px;
+  min-width: 0;
+}
+
+.brand-group > div {
+  min-width: 0;
 }
 
 .brand-mark {
@@ -158,9 +164,10 @@ a:hover {
 
 .input-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 6px 12px;
   margin-bottom: 8px;
 }
 
@@ -376,6 +383,7 @@ a:hover {
   border-radius: var(--radius-md);
   padding: 12px 14px;
   box-shadow: var(--shadow-sm);
+  min-width: 0;
 }
 
 .stat-label {
@@ -424,11 +432,12 @@ a:hover {
 
 .filter-group {
   display: inline-flex;
+  flex-wrap: wrap;
   background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   padding: 3px;
-  width: fit-content;
+  max-width: 100%;
 }
 
 .filter-btn {
@@ -442,7 +451,6 @@ a:hover {
   font-size: 0.86rem;
   font-weight: 600;
   cursor: pointer;
-  white-space: nowrap;
 }
 
 .filter-btn[aria-pressed="true"] {
@@ -547,6 +555,7 @@ a:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 
 .id-value {
@@ -555,6 +564,8 @@ a:hover {
   font-weight: 600;
   letter-spacing: 0.015em;
   color: var(--text);
+  min-width: 0;
+  max-width: 100%;
   overflow-wrap: anywhere;
   word-break: break-all;
 }
@@ -575,7 +586,8 @@ a:hover {
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 600;
-  white-space: nowrap;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .badge-valid {
@@ -607,6 +619,7 @@ a:hover {
   flex-direction: column;
   gap: 4px;
   margin-top: 6px;
+  min-width: 0;
 }
 
 .suggestion-line {
@@ -615,17 +628,23 @@ a:hover {
   background: var(--primary-soft);
   padding: 5px 8px;
   border-radius: 6px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .suggestion-line code {
   background: #dbeafe;
   color: #1e3a8a;
   font-weight: 600;
+  overflow-wrap: anywhere;
+  word-break: break-all;
 }
 
 .cleanup-line {
   font-size: 0.78rem;
   color: var(--text-soft);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .issue-list {
@@ -634,11 +653,14 @@ a:hover {
   display: flex;
   flex-direction: column;
   gap: 3px;
+  min-width: 0;
 }
 
 .issue-item {
   font-size: 0.82rem;
   line-height: 1.4;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .issue-error { color: var(--err-fg); }
@@ -756,6 +778,11 @@ a:hover {
   padding-top: 16px;
 }
 
+.help-grid > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .help-grid h3 {
   margin: 0 0 6px;
   font-size: 0.92rem;
@@ -836,8 +863,8 @@ a:hover {
   }
 }
 
-/* Desktop Table View (>= 900px) */
-@media (min-width: 900px) {
+/* Desktop Table View (>= 960px) */
+@media (min-width: 960px) {
   .summary-strip {
     grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
   }
@@ -853,7 +880,7 @@ a:hover {
   .results-header,
   .result-row {
     display: grid;
-    grid-template-columns: 52px minmax(260px, 2.2fr) 88px 118px 155px 112px minmax(160px, 1.2fr);
+    grid-template-columns: 44px minmax(0, 2.5fr) minmax(0, 0.8fr) minmax(0, 0.95fr) minmax(0, 1.25fr) minmax(0, 0.85fr) minmax(0, 1.2fr);
     gap: 12px;
     align-items: start;
   }
@@ -917,7 +944,7 @@ a:hover {
 }
 
 /* Mobile badge placement: keep badge in line header, hide duplicate inside id-top */
-@media (max-width: 899px) {
+@media (max-width: 959px) {
   .id-top .status-badge {
     display: none;
   }
