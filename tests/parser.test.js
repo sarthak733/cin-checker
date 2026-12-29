@@ -98,26 +98,29 @@ describe('checkIdentifier — CIN', () => {
     assert.ok(res.adjustments.includes('Converted to uppercase'));
   });
 
-  it('flags trailing letter O instead of 0 and suggests fix without silently mutating', () => {
+  it('flags trailing letter O instead of 0, records position 21, and suggests fix without silently mutating', () => {
     const res = checkIdentifier('L17110MH1973PLC01978O', { currentYear: FIXED_YEAR });
     assert.equal(res.valid, false);
     assert.equal(res.normalized, 'L17110MH1973PLC01978O');
     assert.equal(res.suggestedValue, 'L17110MH1973PLC019780');
+    assert.deepEqual(res.errorPositions, [21]);
     assert.ok(res.issues.some((i) => i.severity === 'error' && i.message.includes('Position 21')));
   });
 
-  it('reports both future year and unknown company type on U72200KA2030XYZ000001', () => {
+  it('reports positions, keeps invalid year visible, and highlights errors on U72200KA2030XYZ000001', () => {
     const res = checkIdentifier('U72200KA2030XYZ000001', { currentYear: FIXED_YEAR });
     assert.equal(res.valid, false);
-    assert.ok(res.issues.some((i) => i.field === 'year' && /future/i.test(i.message)));
-    assert.ok(res.issues.some((i) => i.field === 'companyType' && /XYZ/.test(i.message)));
+    assert.equal(res.year, '2030 (invalid)');
+    assert.deepEqual(res.errorPositions, [9, 10, 11, 12, 13, 14, 15]);
+    assert.ok(res.issues.some((i) => i.field === 'year' && /positions 9–12/.test(i.message) && /future/i.test(i.message)));
+    assert.ok(res.issues.some((i) => i.field === 'companyType' && /positions 13–15/.test(i.message) && /XYZ/.test(i.message)));
   });
 
-  it('preserves leading-zero NIC code as string and emits NIC 2004/2008 caveat', () => {
+  it('preserves leading-zero NIC code as string without emitting a per-row NIC info note', () => {
     const res = checkIdentifier('U01631KA2010PTC096843', { currentYear: FIXED_YEAR });
     assert.equal(res.valid, true);
     assert.equal(res.nicCode, '01631');
-    assert.ok(res.issues.some((i) => i.severity === 'info' && /NIC 2004/.test(i.message)));
+    assert.equal(res.issues.filter((i) => i.field === 'nicCode' && i.severity === 'info').length, 0);
   });
 
   it('warns on placeholder NIC 00000 and ROC serial 000000', () => {
@@ -157,11 +160,13 @@ describe('checkIdentifier — CIN', () => {
 
     const uk = checkIdentifier('U72200UK2020PTC123456', { currentYear: FIXED_YEAR });
     assert.equal(uk.valid, false);
-    assert.ok(uk.issues.some((i) => i.field === 'stateCode' && /UT \(Uttarakhand\)/.test(i.message)));
+    assert.deepEqual(uk.errorPositions, [7, 8]);
+    assert.ok(uk.issues.some((i) => i.field === 'stateCode' && /positions 7–8/.test(i.message) && /UT \(Uttarakhand\)/.test(i.message)));
 
     const po = checkIdentifier('U72200PO2020PTC123456', { currentYear: FIXED_YEAR });
     assert.equal(po.valid, false);
-    assert.ok(po.issues.some((i) => i.field === 'stateCode' && /PY \(Puducherry\)/.test(i.message)));
+    assert.deepEqual(po.errorPositions, [7, 8]);
+    assert.ok(po.issues.some((i) => i.field === 'stateCode' && /positions 7–8/.test(i.message) && /PY \(Puducherry\)/.test(i.message)));
   });
 
   it('accepts all 12 documented company types and hints on ULC, NGA, PVT, LTD, LLP', () => {
@@ -180,7 +185,8 @@ describe('checkIdentifier — CIN', () => {
     ]) {
       const res = checkIdentifier(`U72200MH2020${bad}123456`, { currentYear: FIXED_YEAR });
       assert.equal(res.valid, false);
-      assert.ok(res.issues.some((i) => i.field === 'companyType' && pattern.test(i.message)));
+      assert.deepEqual(res.errorPositions, [13, 14, 15]);
+      assert.ok(res.issues.some((i) => i.field === 'companyType' && /positions 13–15/.test(i.message) && pattern.test(i.message)));
     }
   });
 
@@ -189,7 +195,14 @@ describe('checkIdentifier — CIN', () => {
 
     const y1849 = checkIdentifier('U72200MH1849PTC123456', { currentYear: FIXED_YEAR });
     assert.equal(y1849.valid, false);
-    assert.ok(y1849.issues.some((i) => i.field === 'year' && /assumption/i.test(i.message)));
+    assert.equal(y1849.year, '1849 (invalid)');
+    assert.deepEqual(y1849.errorPositions, [9, 10, 11, 12]);
+    assert.ok(y1849.issues.some((i) => i.field === 'year' && /positions 9–12/.test(i.message) && /assumption/i.test(i.message)));
+
+    const yLookalike = checkIdentifier('U72200MH2O20PTC123456', { currentYear: FIXED_YEAR });
+    assert.equal(yLookalike.valid, false);
+    assert.equal(yLookalike.year, '2O20 (invalid)');
+    assert.deepEqual(yLookalike.errorPositions, [10]);
 
     const y1850 = checkIdentifier('U72200MH1850PTC123456', { currentYear: FIXED_YEAR });
     assert.equal(y1850.valid, true);
@@ -200,6 +213,9 @@ describe('checkIdentifier — CIN', () => {
 
     const yFuture = checkIdentifier(`U72200MH${FIXED_YEAR + 1}PTC123456`, { currentYear: FIXED_YEAR });
     assert.equal(yFuture.valid, false);
+    assert.equal(yFuture.year, `${FIXED_YEAR + 1} (invalid)`);
+    assert.deepEqual(yFuture.errorPositions, [9, 10, 11, 12]);
+    assert.ok(yFuture.issues.some((i) => i.field === 'year' && /positions 9–12/.test(i.message)));
   });
 
   it('rejects near-miss CIN lengths (20 and 22 chars) and invalid listing char', () => {

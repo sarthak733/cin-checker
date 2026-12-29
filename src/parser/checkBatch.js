@@ -59,6 +59,7 @@ export function checkIdentifier(rawInput, options = {}) {
       llpinPrefix: null,
       llpinSerial: null,
       suggestedValue: null,
+      errorPositions: [],
       issues: [
         {
           severity: 'error',
@@ -96,6 +97,7 @@ export function checkIdentifier(rawInput, options = {}) {
       llpinPrefix: null,
       llpinSerial: null,
       suggestedValue: null,
+      errorPositions: [],
       issues: [
         {
           severity: 'error',
@@ -139,6 +141,7 @@ export function checkIdentifier(rawInput, options = {}) {
       llpinPrefix: null,
       llpinSerial: null,
       suggestedValue: null,
+      errorPositions: [],
       issues: [{ severity: 'error', field: 'identifierType', message: info.message }],
       disclaimer: FORMAT_ONLY_DISCLAIMER,
     };
@@ -166,6 +169,7 @@ export function checkIdentifier(rawInput, options = {}) {
     llpinPrefix: null,
     llpinSerial: null,
     suggestedValue: null,
+    errorPositions: [],
     issues: [
       {
         severity: 'error',

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CIN &amp; LLPIN Checker — Format Validator &amp; Decoder</title>
+    <meta
+      name="description"
+      content="Paste a list of Indian company CINs and LLPINs to check their format, catch typos, and decode what each segment means. Runs entirely in your browser."
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <div class="brand-group">
+          <div class="brand-mark" aria-hidden="true">IN</div>
+          <div>
+            <h1 class="site-title">CIN &amp; LLPIN Checker</h1>
+            <p class="site-subtitle">
+              Paste company CINs or LLPINs, one per line, to check their format and decode each code.
+            </p>
+          </div>
+        </div>
+        <div class="header-meta">
+          <span class="privacy-pill">Runs offline in your browser</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="container main-content">
+      <section class="input-card" aria-labelledby="input-heading">
+        <div class="input-header">
+          <label id="input-heading" class="input-label" for="id-input">
+            CINs and LLPINs <span class="label-hint">(one per line)</span>
+          </label>
+          <span id="line-counter" class="line-counter" aria-live="polite">0 lines</span>
+        </div>
+
+        <textarea
+          id="id-input"
+          class="id-textarea"
+          rows="6"
+          spellcheck="false"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="characters"
+          placeholder="L17110MH1973PLC019786&#10;AAA-1234&#10;U72200KA2015PTC081234"
+        ></textarea>
+
+        <div class="action-bar">
+          <button id="check-btn" type="button" class="btn btn-primary">
+            Check IDs
+          </button>
+          <button id="sample-btn" type="button" class="btn btn-secondary">
+            Try sample list
+          </button>
+          <button id="clear-btn" type="button" class="btn btn-ghost" hidden>
+            Clear
+          </button>
+        </div>
+
+        <p id="inline-feedback" class="inline-feedback" role="alert" hidden></p>
+      </section>
+
+      <section id="empty-state" class="empty-state" aria-label="Example identifier structure">
+        <h2 class="empty-title">No IDs checked yet</h2>
+        <p class="empty-desc">
+          Paste one or more lines above, or click <strong>Try sample list</strong> to see valid,
+          invalid, legacy, and typo examples right away.
+        </p>
+
+        <div class="anatomy-grid">
+          <div class="anatomy-card">
+            <div class="anatomy-eyebrow">Company CIN · 21 characters</div>
+            <div class="anatomy-code" aria-label="Example CIN L17110MH1973PLC019786">
+              <span class="seg seg-a" title="Listed status">L</span><span class="seg seg-b" title="5-digit NIC industry code">17110</span><span class="seg seg-c" title="State or ROC code">MH</span><span class="seg seg-d" title="Year of incorporation">1973</span><span class="seg seg-e" title="Company type">PLC</span><span class="seg seg-f" title="ROC serial number">019786</span>
+            </div>
+            <div class="anatomy-legend">
+              <span><strong>L/U</strong> Listed</span>
+              <span><strong>5 digits</strong> NIC</span>
+              <span><strong>2 letters</strong> State</span>
+              <span><strong>4 digits</strong> Year</span>
+              <span><strong>3 letters</strong> Type</span>
+              <span><strong>6 digits</strong> Serial</span>
+            </div>
+          </div>
+
+          <div class="anatomy-card">
+            <div class="anatomy-eyebrow">LLP · LLPIN · AAA-1234</div>
+            <div class="anatomy-code" aria-label="Example LLPIN AAA-1234">
+              <span class="seg seg-c" title="3-letter prefix">AAA</span><span class="seg seg-sep">-</span><span class="seg seg-f" title="4-digit serial">1234</span>
+            </div>
+            <div class="anatomy-legend">
+              <span><strong>3 letters</strong> Sequential prefix</span>
+              <span><strong>Hyphen</strong> Required</span>
+              <span><strong>4 digits</strong> Serial number</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="results-section" class="results-section" hidden aria-live="polite">
+        <div id="summary-strip" class="summary-strip" aria-label="Validation summary"></div>
+
+        <div id="notice-banner" class="notice-banner" role="status" hidden></div>
+        <div id="all-invalid-banner" class="all-invalid-banner" role="status" hidden></div>
+
+        <div class="toolbar">
+          <div class="filter-group" role="group" aria-label="Filter results">
+            <button id="filter-all-btn" type="button" class="filter-btn" aria-pressed="true">
+              All
+            </button>
+            <button id="filter-invalid-btn" type="button" class="filter-btn" aria-pressed="false">
+              Invalid only
+            </button>
+          </div>
+
+          <div class="toolbar-right">
+            <span id="perf-meta" class="perf-meta"></span>
+            <button id="csv-btn" type="button" class="btn btn-secondary btn-sm">
+              Download CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="disclaimer-bar">
+          Format check only — CIN and LLPIN have no check digit. A valid format does not confirm an
+          active company. Verify live master data on
+          <a href="https://www.mca.gov.in/" target="_blank" rel="noopener noreferrer">mca.gov.in</a>.
+        </div>
+
+        <div id="filter-empty" class="filter-empty" hidden></div>
+
+        <div id="results-table-wrap" class="results-wrap">
+          <div class="results-header" aria-hidden="true">
+            <span>Line</span>
+            <span>Identifier &amp; Status</span>
+            <span>Entity</span>
+            <span>Listed</span>
+            <span>State</span>
+            <span>Year</span>
+            <span>Company Type</span>
+          </div>
+          <div id="results-list" class="results-list"></div>
+        </div>
+
+        <div id="pagination-bar" class="pagination-bar" hidden>
+          <span id="pagination-info" class="pagination-info"></span>
+          <button id="load-more-btn" type="button" class="btn btn-secondary btn-sm">
+            Show 100 more
+          </button>
+        </div>
+      </section>
+
+      <details class="help-section">
+        <summary class="help-summary">
+          About CIN, LLPIN, NIC codes &amp; assumptions
+        </summary>
+        <div class="help-body">
+          <div class="help-grid">
+            <div>
+              <h3>NIC 5-digit industry code (CIN positions 2–6)</h3>
+              <p>
+                This tool checks that positions 2–6 are exactly 5 digits and keeps leading zeros
+                (for example, <code>01631</code>). It does <strong>not</strong> bundle an NIC
+                lookup table because the Ministry of Statistics &amp; Programme Implementation
+                revised the scheme over time: older CINs retain NIC 2004 codes while newer ones
+                use NIC 2008, and the same digits can mean different activities (for example,
+                <code>7020</code> meant Real Estate in NIC 2004 vs Management Consultancy in NIC
+                2008).
+              </p>
+            </div>
+
+            <div>
+              <h3>LLPIN fields: why some say “Not applicable” or “Not encoded”</h3>
+              <p>
+                An LLPIN (such as <code>AAA-1234</code>) is a sequential identifier. Unlike a
+                company CIN, it does not carry a Listed/Unlisted flag, state of registration, or
+                year of incorporation. A missing hyphen (like <code>AAB1234</code>) is marked
+                invalid with a suggested fix.
+              </p>
+            </div>
+
+            <div>
+              <h3>What gets cleaned vs flagged</h3>
+              <p>
+                Leading/trailing whitespace, stray spaces, invisible characters, Unicode dashes,
+                lowercase letters, and a leading <code>CIN:</code> or <code>LLPIN:</code> label are
+                cleaned automatically — and every change is listed under that row. Lookalike typos
+                (<code>O</code> vs <code>0</code>, <code>I</code>/<code>l</code> vs <code>1</code>)
+                are <strong>never</strong> silently changed; offending positions are highlighted so
+                you can review and fix them.
+              </p>
+            </div>
+
+            <div>
+              <h3>Assumptions &amp; data sources</h3>
+              <p>
+                <strong>No live MCA lookup:</strong> there is no check digit in CIN or LLPIN, so
+                always verify active status on
+                <a href="https://www.mca.gov.in/" target="_blank" rel="noopener noreferrer">mca.gov.in</a>.
+                The minimum incorporation year of <strong>1850</strong> is our assumption (unverified
+                official MCA floor). State, split-ROC, and company-type tables are compiled from
+                third-party references and non-MCA government abbreviation lists — they were not
+                verified against a downloadable official MCA or <code>data.gov.in</code> dataset.
+                Inputs matching FCRN, GSTIN, PAN, or DIN are identified only and never decoded.
+              </p>
+            </div>
+          </div>
+        </div>
+      </details>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>Zero-build static validator · Nothing leaves your device</span>
+        <span>CSV downloads neutralize Excel formula characters</span>
+      </div>
+    </footer>
+
+    <script type="module" src="./src/ui/app.js"></script>
+  </body>
+</html>

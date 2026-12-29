@@ -55,6 +55,7 @@ export function parseCin(raw, normalized, adjustments, options = {}) {
       llpinPrefix: null,
       llpinSerial: null,
       suggestedValue: null,
+      errorPositions: [],
       issues,
       disclaimer: FORMAT_ONLY_DISCLAIMER,
     };
@@ -67,8 +68,18 @@ export function parseCin(raw, normalized, adjustments, options = {}) {
   const companyTypeCode = normalized.slice(12, 15);
   const rocSerial = normalized.slice(15, 21);
 
+  // Track 1-based character positions to highlight directly in the UI
+  /** @type {Set<number>} */
+  const errorPositionSet = new Set();
+  const markRange = (/** @type {number} */ start, /** @type {number} */ end) => {
+    for (let pos = start; pos <= end; pos += 1) {
+      errorPositionSet.add(pos);
+    }
+  };
+
   const lookalikes = findCinLookalikes(normalized);
   for (const issue of lookalikes.issues) {
+    errorPositionSet.add(issue.position);
     const field =
       issue.position >= 2 && issue.position <= 6
         ? 'nicCode'
@@ -91,6 +102,7 @@ export function parseCin(raw, normalized, adjustments, options = {}) {
     listed = 'Unlisted';
   } else {
     listed = 'Invalid';
+    errorPositionSet.add(1);
     issues.push({
       severity: 'error',
       field: 'listed',
@@ -98,28 +110,23 @@ export function parseCin(raw, normalized, adjustments, options = {}) {
     });
   }
 
-  // 2. NIC 5-digit industry code (positions 2-6) — format only, no bundled lookup tables
+  // 2. NIC 5-digit industry code (positions 2-6) — format only, no bundled lookup tables.
+  // NIC 2004 vs NIC 2008 caveat is explained once in the UI help section (not per row).
   if (!/^\d{5}$/.test(nicCode)) {
     const hasLookalike = lookalikes.issues.some((x) => x.position >= 2 && x.position <= 6);
     if (!hasLookalike) {
+      markRange(2, 6);
       issues.push({
         severity: 'error',
         field: 'nicCode',
         message: `Industry (NIC) code "${nicCode}" at positions 2–6 must be 5 digits.`,
       });
     }
-  } else {
-    if (nicCode === '00000') {
-      issues.push({
-        severity: 'warning',
-        field: 'nicCode',
-        message: 'NIC code "00000" is unusual and may be a placeholder.',
-      });
-    }
+  } else if (nicCode === '00000') {
     issues.push({
-      severity: 'info',
+      severity: 'warning',
       field: 'nicCode',
-      message: 'NIC code format verified only (no bundled lookup table). Note: NIC 2004 and NIC 2008 assign different meanings to some codes depending on incorporation year.',
+      message: 'NIC code "00000" at positions 2–6 is unusual and may be a placeholder.',
     });
   }
 
@@ -131,6 +138,7 @@ export function parseCin(raw, normalized, adjustments, options = {}) {
   if (!/^[A-Z]{2}$/.test(stateCode)) {
     const hasLookalike = lookalikes.issues.some((x) => x.position >= 7 && x.position <= 8);
     if (!hasLookalike) {
+      markRange(7, 8);
       issues.push({
         severity: 'error',
         field: 'stateCode',
@@ -146,7 +154,7 @@ export function parseCin(raw, normalized, adjustments, options = {}) {
       issues.push({
         severity: 'info',
         field: 'stateCode',
-        message: `State/ROC code "${stateCode}" (${entry.name}) — ${note}`,
+        message: `State/ROC code "${stateCode}" at positions 7–8 (${entry.name}) — ${note}`,
       });
     } else if (entry.note) {
       stateReason = entry.note;
@@ -157,22 +165,27 @@ export function parseCin(raw, normalized, adjustments, options = {}) {
       });
     }
   } else {
+    markRange(7, 8);
     const hint = INVALID_STATE_HINTS[stateCode];
     issues.push({
       severity: 'error',
       field: 'stateCode',
-      message: hint ?? `Unknown state/ROC code "${stateCode}" at positions 7–8.`,
+      message: hint
+        ? `Invalid state/ROC code "${stateCode}" at positions 7–8. ${hint}`
+        : `Unknown state/ROC code "${stateCode}" at positions 7–8.`,
     });
   }
 
-  // 4. Year of incorporation (positions 9-12)
-  /** @type {number | null} */
+  // 4. Year of incorporation (positions 9-12) — keep invalid years visible, e.g. "2030 (invalid)"
+  /** @type {number | string | null} */
   let year = null;
   /** @type {string | null} */
   let yearReason = null;
   if (!/^\d{4}$/.test(yearStr)) {
+    year = `${yearStr} (invalid)`;
     const hasLookalike = lookalikes.issues.some((x) => x.position >= 9 && x.position <= 12);
     if (!hasLookalike) {
+      markRange(9, 12);
       issues.push({
         severity: 'error',
         field: 'year',
@@ -182,16 +195,20 @@ export function parseCin(raw, normalized, adjustments, options = {}) {
   } else {
     const parsedYear = Number(yearStr);
     if (parsedYear < MIN_INCORPORATION_YEAR) {
+      year = `${yearStr} (invalid)`;
+      markRange(9, 12);
       issues.push({
         severity: 'error',
         field: 'year',
-        message: `Year ${parsedYear} is before ${MIN_INCORPORATION_YEAR} (lower limit is our assumption — earliest official MCA year is unverified).`,
+        message: `Year ${parsedYear} at positions 9–12 is before ${MIN_INCORPORATION_YEAR} (lower limit is our assumption — earliest official MCA year is unverified).`,
       });
     } else if (parsedYear > currentYear) {
+      year = `${yearStr} (invalid)`;
+      markRange(9, 12);
       issues.push({
         severity: 'error',
         field: 'year',
-        message: `Year ${parsedYear} is in the future (after ${currentYear}).`,
+        message: `Year ${parsedYear} at positions 9–12 is in the future (after ${currentYear}).`,
       });
     } else {
       year = parsedYear;
@@ -200,7 +217,7 @@ export function parseCin(raw, normalized, adjustments, options = {}) {
         issues.push({
           severity: 'info',
           field: 'year',
-          message: `Year ${parsedYear} precedes the Companies Act, 1956 (note: 1850 lower limit is our assumption).`,
+          message: `Year ${parsedYear} at positions 9–12 precedes the Companies Act, 1956 (note: 1850 lower limit is our assumption).`,
         });
       }
     }
@@ -212,6 +229,7 @@ export function parseCin(raw, normalized, adjustments, options = {}) {
   if (!/^[A-Z]{3}$/.test(companyTypeCode)) {
     const hasLookalike = lookalikes.issues.some((x) => x.position >= 13 && x.position <= 15);
     if (!hasLookalike) {
+      markRange(13, 15);
       issues.push({
         severity: 'error',
         field: 'companyType',
@@ -232,15 +250,18 @@ export function parseCin(raw, normalized, adjustments, options = {}) {
       issues.push({
         severity: 'warning',
         field: 'listed',
-        message: `Company type "${companyTypeCode}" (${entry.name}) is a private structure, so listing status "L" (Listed) is unusual — verify the first character or company type.`,
+        message: `Company type "${companyTypeCode}" at positions 13–15 (${entry.name}) is a private structure, so listing status "L" (Listed) at position 1 is unusual — verify the first character or company type.`,
       });
     }
   } else {
+    markRange(13, 15);
     const hint = INVALID_COMPANY_TYPE_HINTS[companyTypeCode];
     issues.push({
       severity: 'error',
       field: 'companyType',
-      message: hint ?? `Unknown company type code "${companyTypeCode}" at positions 13–15.`,
+      message: hint
+        ? `Invalid company type code "${companyTypeCode}" at positions 13–15. ${hint}`
+        : `Unknown company type code "${companyTypeCode}" at positions 13–15.`,
     });
   }
 
@@ -248,6 +269,7 @@ export function parseCin(raw, normalized, adjustments, options = {}) {
   if (!/^\d{6}$/.test(rocSerial)) {
     const hasLookalike = lookalikes.issues.some((x) => x.position >= 16 && x.position <= 21);
     if (!hasLookalike) {
+      markRange(16, 21);
       issues.push({
         severity: 'error',
         field: 'rocSerial',
@@ -258,12 +280,13 @@ export function parseCin(raw, normalized, adjustments, options = {}) {
     issues.push({
       severity: 'warning',
       field: 'rocSerial',
-      message: 'ROC serial number "000000" looks like a placeholder.',
+      message: 'ROC serial number "000000" at positions 16–21 looks like a placeholder.',
     });
   }
 
   const hasErrors = issues.some((i) => i.severity === 'error');
   const hasWarnings = issues.some((i) => i.severity === 'warning');
+  const errorPositions = Array.from(errorPositionSet).sort((a, b) => a - b);
 
   return {
     input: raw,
@@ -287,6 +310,7 @@ export function parseCin(raw, normalized, adjustments, options = {}) {
     llpinPrefix: null,
     llpinSerial: null,
     suggestedValue: lookalikes.suggestedValue,
+    errorPositions,
     issues,
     disclaimer: FORMAT_ONLY_DISCLAIMER,
   };
