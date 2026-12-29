@@ -1,6 +1,10 @@
 # CIN & LLPIN Checker
 
-Zero-build, offline-first static web app for validating and decoding Indian company **CIN** (21 characters) and **LLPIN** (`AAA-1234`) lists — built for CAs, lawyers, and business owners on desktop and mobile.
+Zero-build static web app for validating and decoding Indian company **CIN** (21 characters) and **LLPIN** (`AAA-1234`) lists — built for CAs, lawyers, and business owners on desktop and mobile.
+
+**Live demo:** [https://cin-checker-flax.vercel.app/](https://cin-checker-flax.vercel.app/)
+
+Checking runs entirely in your browser; pasted IDs are never uploaded. *(No service worker is bundled, so an internet connection is needed to load the page.)*
 
 ## Preview locally
 
@@ -22,10 +26,11 @@ No `npm install` or build step is required (Node 18+).
 
 ## Structure
 
-- `index.html`, `styles.css`, `src/ui/app.js` — responsive UI (table on desktop, stacked cards on 360px phone, chunked 100-row pagination for 5,000-line batches, strict `textContent` rendering with zero `innerHTML`).
-- `src/parser/` — pure, DOM-free parsing, normalization, lookalike detection, batch processing, and formula-injection-safe CSV export.
-- `src/data/` — state/UT/sub-ROC codes and company type codes.
+- `index.html`, `styles.css`, `src/ui/app.js` — responsive UI (grid table on desktop `>= 960px`, stacked cards on narrow/360px phones, chunked 100-row pagination for up to 5,000 lines, strict `textContent` rendering with zero `innerHTML`).
+- `src/parser/` — pure, DOM-free parsing, normalization, lookalike detection, batch processing (200 KB / 5,000-line / 200-char-line caps), and formula-injection-safe CSV export.
+- `src/data/` — state/UT/sub-ROC codes and 12 company type codes (plus hints for common invalid codes).
 - `tests/parser.test.js` — unit tests via `node --test`.
+- `plan.md` — research tables, source reliability breakdown, decisions, and architecture plan.
 
 ## Assumptions & limitations
 

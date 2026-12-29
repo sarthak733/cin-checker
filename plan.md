@@ -1,9 +1,9 @@
 # CIN / LLPIN Checker — Research & Implementation Plan
 
 > [!IMPORTANT]
-> **Project workspace:** `C:\Users\sarth\OneDrive\Desktop\cin-checker` (`git init` done, `ai-chats/` created, `brief.md` contains the full FileSure take-home brief, **no app code written yet**).
+> **Project workspace:** `./` (`cin-checker` repository root; `git init` done, `ai-chats/` created, `brief.md` kept local and gitignored, **no app code written yet** at plan creation time).
 >
-> **Deadline & Scope:** FileSure take-home brief ([brief.md](file:///C:/Users/sarth/OneDrive/Desktop/cin-checker/brief.md)) — ~3-hour build, due **Thursday, 31 December 2026 at 11:59 pm IST**.
+> **Deadline & Scope:** FileSure take-home brief (`brief.md`, local only) — ~3-hour build, due **Thursday, 31 December 2026 at 11:59 pm IST**.
 > **Rubric:** AI steering (**35**), System architecture (**20**), Functionality (**20**), Presentation (**15**), Design (**10**).
 
 ## Goal Description
@@ -266,7 +266,7 @@ flowchart LR
 - **Responsive:** desktop = compact scannable table with expandable segment/note details; phone (360 px) = stacked cards with no horizontal overflow.
 - **No share links. No print view.**
 
-### Planned Folder Layout (`C:\Users\sarth\OneDrive\Desktop\cin-checker\`)
+### Planned Folder Layout (`./`)
 - `brief.md`, `plan.md`, `ai-chats/` *(exist)*
 - `index.html`, `styles.css` *(to build)*
 - `src/data/stateCodes.js`, `src/data/companyTypes.js` *(to build)*
